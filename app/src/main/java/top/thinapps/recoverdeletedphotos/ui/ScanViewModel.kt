@@ -7,4 +7,6 @@ class ScanViewModel : ViewModel() {
 
     // holds scan results across fragments and survives config changes
     var results: List<MediaItem> = emptyList()
+    internal var scanPermission: String? = null
+    internal var scanAccess: MediaAccess = MediaAccess.DENIED
 }
