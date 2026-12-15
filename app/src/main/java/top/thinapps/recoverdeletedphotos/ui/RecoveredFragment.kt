@@ -297,16 +297,21 @@ class RecoveredFragment : Fragment() {
         return String.format(Locale.US, "%.1f %s", scaled, units[group])
     }
 
-    // cancel obsolete fallback work when a thumbnail is rebound or recycled
-    private fun clearThumbnail(imageView: ImageView) {
+    // cancel obsolete fallback work without clearing a thumbnail during normal binding
+    private fun cancelThumbnailFallback(imageView: ImageView) {
         imageView.setTag(R.id.thumb, null)
         thumbnailJobs.remove(imageView)?.cancel()
+    }
+
+    private fun clearThumbnail(imageView: ImageView) {
+        cancelThumbnailFallback(imageView)
         imageView.dispose()
         imageView.setImageDrawable(null)
     }
 
     // load video frames with a graceful fallback
     private fun loadVideoThumbWithFallback(iv: ImageView, uri: Uri, mime: String?) {
+        val owner = viewLifecycleOwnerLiveData.value ?: return
         iv.setTag(R.id.thumb, uri)
         iv.load(uri) {
             crossfade(true)
@@ -323,8 +328,7 @@ class RecoveredFragment : Fragment() {
             size(ViewSizeResolver(iv))
             listener(
                 onError = { _, _ ->
-                    if (iv.getTag(R.id.thumb) != uri) return@listener
-                    val owner = viewLifecycleOwnerLiveData.value ?: return@listener
+                    if (viewLifecycleOwnerLiveData.value !== owner || iv.getTag(R.id.thumb) != uri) return@listener
                     val w = iv.width.coerceAtLeast(200)
                     val h = iv.height.coerceAtLeast(200)
                     val resolver = iv.context.contentResolver
@@ -375,7 +379,7 @@ class RecoveredFragment : Fragment() {
 
     // simple audio vs image/video styling
     private fun applyMediaStyling(binding: ItemMediaBinding, item: MediaItem) {
-        clearThumbnail(binding.thumb)
+        cancelThumbnailFallback(binding.thumb)
         val mt = item.mimeType.takeIf { it.isNotBlank() }
         val isVideo = item.isProbablyVideo || (mt?.startsWith("video/") == true)
         val isAudio = !isVideo && (mt?.startsWith("audio/") == true)
