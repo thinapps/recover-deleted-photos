@@ -98,6 +98,4 @@ The visual viewer shows a limited-access notice when either collection is partia
 
 Recovery copies are inserted through MediaStore into `Pictures/Recovered` or `Music/Recovered`. Creating these app-owned entries does not require a separate broad write-storage permission. Reading the source still depends on the relevant media permission and URI access remaining valid.
 
-Each destination remains pending until its persisted size is positive and matches the number of bytes streamed into it. Mismatched, unverifiable, or empty copies are deleted instead of being published or counted as recovered.
-
-Recovery work is tied to the Results view lifecycle. Leaving or recreating the Results view cancels its recovery coroutine, cancellation is not reported as a failed recovery, and completion cleanup does not access a destroyed view.
+See [Recovery](recovery.md) for destination handling, pending publication, file-size verification, failures, cancellation, and recovered-file viewing.
