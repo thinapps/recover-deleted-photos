@@ -4,7 +4,6 @@ import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
@@ -54,6 +53,9 @@ class ScanFragment : Fragment() {
     private var started = false      // ensures we start scan only once
     private var canceled = false     // stops work & navigation after cancel
     private var selectedType: TypeChoice = TypeChoice.PHOTOS
+    private var waitingForPermission = false
+    private var activeAccess: MediaAccess? = null
+    private var stoppedDuringScan = false
 
     // ---- animation state -----------------------------------------------------
 
@@ -92,10 +94,10 @@ class ScanFragment : Fragment() {
 
     // runtime permission launcher (android 13+)
     private val requestPerm =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
             if (_vb == null || !isAdded) return@registerForActivityResult
 
-            if (granted) {
+            if (hasPermission(selectedType)) {
                 if (!started) {
                     started = true
                     start(selectedType)
@@ -141,9 +143,7 @@ class ScanFragment : Fragment() {
         }
 
         // check permission and kick off scan
-        val perm = requiredPerm(selectedType)
-        val granted = ContextCompat.checkSelfPermission(requireContext(), perm) == PackageManager.PERMISSION_GRANTED
-        if (granted) {
+        if (hasPermission(selectedType)) {
             if (!started) {
                 started = true
                 start(selectedType)
@@ -162,8 +162,7 @@ class ScanFragment : Fragment() {
     }
 
     private fun hasPermission(type: TypeChoice): Boolean {
-        val p = requiredPerm(type)
-        return ContextCompat.checkSelfPermission(requireContext(), p) == PackageManager.PERMISSION_GRANTED
+        return mediaAccess(requireContext(), requiredPerm(type)) != MediaAccess.DENIED
     }
 
     // completed when final count animation + pulse completes
@@ -172,6 +171,8 @@ class ScanFragment : Fragment() {
     // ---- scanning flow -------------------------------------------------------
 
     private fun start(type: TypeChoice) = withVb {
+        waitingForPermission = false
+        stoppedDuringScan = false
         // show scanning ui and hide state screens
         showScanUI(true)
         val progressRoot = root
@@ -179,7 +180,10 @@ class ScanFragment : Fragment() {
         job = viewLifecycleOwner.lifecycleScope.launch {
             try {
                 // double-check permission right before scanning
-                if (!hasPermission(type)) {
+                val permission = requiredPerm(type)
+                val access = mediaAccess(requireContext(), permission)
+                activeAccess = access
+                if (access == MediaAccess.DENIED) {
                     showPermissionState()
                     stopPulses()
                     return@launch
@@ -239,6 +243,13 @@ class ScanFragment : Fragment() {
                 if (!countAnimDone.isCompleted) animateCountTo(finalTotal)
                 countAnimDone.await()
 
+                // discard results if access changed during the scan
+                if (mediaAccess(requireContext(), permission) != access) {
+                    stopPulses()
+                    showAccessChangedState()
+                    return@launch
+                }
+
                 // if nothing found, show the "no media" state and do not navigate
                 if (items.isEmpty()) {
                     stopPulses()
@@ -247,6 +258,8 @@ class ScanFragment : Fragment() {
                 }
 
                 // publish results to the shared viewmodel (consumed by resultsfragment)
+                vm.scanPermission = permission
+                vm.scanAccess = access
                 vm.results = items
 
                 // navigate out only once, and only when we're in a safe lifecycle state
@@ -491,6 +504,8 @@ class ScanFragment : Fragment() {
     // permission needed to proceed
     private fun showPermissionState() {
         started = false
+        waitingForPermission = true
+        activeAccess = null
         showScanUI(false)
         vb.stateTitle.text = getString(R.string.perm_required_title)
         vb.stateMessage.text = getString(R.string.perm_required_msg)
@@ -510,7 +525,7 @@ class ScanFragment : Fragment() {
         }
         vb.stateSecondary.setOnClickListener { button ->
             button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            requestPerm.launch(requiredPerm(selectedType))
+            requestPerm.launch(mediaPermissionRequest(requiredPerm(selectedType)))
         }
     }
 
@@ -518,25 +533,44 @@ class ScanFragment : Fragment() {
     private fun showNoMediaState() {
         showScanUI(false)
         vb.stateTitle.text = getString(R.string.no_media_title)
-        vb.stateMessage.text = getString(R.string.no_media_msg)
+        activeAccess = null
+        val partial = mediaAccess(requireContext(), requiredPerm(selectedType)) == MediaAccess.PARTIAL
+        vb.stateMessage.text = getString(if (partial) R.string.no_media_partial else R.string.no_media_msg)
         vb.statePrimary.text = getString(R.string.go_home)
         vb.statePrimary.setOnClickListener { button ->
             button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             findNavController().popBackStack(R.id.homeFragment, false)
         }
-        vb.stateSecondary.visibility = View.GONE
+        vb.stateSecondary.visibility = if (partial) View.VISIBLE else View.GONE
+        if (partial) {
+            vb.stateSecondary.text = getString(R.string.manage_media_access)
+            vb.stateSecondary.setOnClickListener { button ->
+                button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                started = false
+                requestPerm.launch(mediaPermissionRequest(requiredPerm(selectedType)))
+            }
+        }
+    }
+
+    private fun showAccessChangedState() {
+        if (!hasPermission(selectedType)) {
+            showPermissionState()
+            return
+        }
+        showErrorState()
+        vb.stateMessage.text = getString(R.string.media_access_changed)
     }
 
     // unexpected error during scan
     private fun showErrorState() {
+        activeAccess = null
         showScanUI(false)
         vb.stateTitle.text = getString(R.string.scan_error_title)
         vb.stateMessage.text = getString(R.string.scan_error_msg)
         vb.statePrimary.text = getString(R.string.try_again)
         vb.statePrimary.setOnClickListener { button ->
             button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            val perm = requiredPerm(selectedType)
-            if (ContextCompat.checkSelfPermission(requireContext(), perm) == PackageManager.PERMISSION_GRANTED) {
+            if (hasPermission(selectedType)) {
                 started = false
                 start(selectedType)
             } else {
@@ -563,7 +597,30 @@ class ScanFragment : Fragment() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (_vb == null) return
+        if (waitingForPermission && hasPermission(selectedType) && !started) {
+            started = true
+            start(selectedType)
+        } else if (stoppedDuringScan && activeAccess != null) {
+            val currentAccess = mediaAccess(requireContext(), requiredPerm(selectedType))
+            if (currentAccess != activeAccess || currentAccess == MediaAccess.PARTIAL) {
+                job?.cancel()
+                stopCountTicker()
+                cancelCountAnimation()
+                stopPulses()
+                navigating = false
+                started = false
+                vm.results = emptyList()
+                showAccessChangedState()
+            }
+        }
+        stoppedDuringScan = false
+    }
+
     override fun onStop() {
+        stoppedDuringScan = activeAccess != null && !navigating
         // stop pulses when we leave the foreground to save work/battery
         withVb { if (runningAnims.isNotEmpty() || pulseAlphaAnimators.isNotEmpty()) stopPulses() }
         super.onStop()
