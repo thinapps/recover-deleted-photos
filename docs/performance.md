@@ -16,7 +16,7 @@ Results ordering runs on `Dispatchers.Default` instead of the main thread. A new
 
 Results and Recovered Photos/Videos cancel obsolete video-thumbnail fallback jobs and their MediaStore cancellation signals when rows are rebound or recycled. Destroying the view detaches its adapter, releases its list, and cancels remaining fallback jobs. Normal row binding lets Coil replace image requests without explicitly clearing the drawable; recycled rows dispose their requests and clear their drawables. Fallback callbacks remain tied to the originating view lifecycle. The existing thumbnail loading and fallback sequence is unchanged.
 
-The Results and recovered-media RecyclerViews defer saved layout state restoration until items are available. See [Build](build.md) for configuration changes and adaptive layout behavior. Do not retain inaccessible media merely to avoid a refresh.
+The Results and recovered-media RecyclerViews defer saved layout state restoration until items are available. See [Build](build.md) for transient state and [Interface](interface.md) for adaptive layout behavior. Do not retain inaccessible media merely to avoid a refresh.
 
 ## Monitoring and testing
 
