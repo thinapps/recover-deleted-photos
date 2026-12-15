@@ -15,6 +15,7 @@ import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.ImageView
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.AttrRes
 import androidx.core.content.res.use
 import androidx.core.view.HapticFeedbackConstantsCompat
@@ -32,6 +33,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
+import com.google.android.material.snackbar.Snackbar
 import coil.dispose
 import coil.load
 import coil.request.Parameters
@@ -84,6 +86,7 @@ class ResultsFragment : Fragment() {
         var useGrid = true
         val selectedIds = linkedSetOf<Long>()
         var currentSort = Sort.DATE_DESC
+        var refreshAccessOnResume = false
     }
 
     private var currentSort: Sort
@@ -91,6 +94,10 @@ class ResultsFragment : Fragment() {
         set(value) { uiState.currentSort = value }
     private var sortJob: Job? = null
     private var sortGeneration = 0L
+
+    private val manageAccess = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (_vb != null && isAdded) invalidateScanForAccessChange()
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _vb = FragmentResultsBinding.inflate(inflater, container, false)
@@ -124,9 +131,24 @@ class ResultsFragment : Fragment() {
         applySortAndShow(resetScroll = false)
         updateRecoverButton()
 
+        val partial = vm.scanAccess == MediaAccess.PARTIAL
+        vb.limitedAccessMessage.isVisible = partial
+        vb.manageAccessButton.isVisible = partial
+        vb.manageAccessButton.setOnClickListener { button ->
+            if (isRecovering) return@setOnClickListener
+            val permission = vm.scanPermission ?: return@setOnClickListener
+            button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            manageAccess.launch(mediaPermissionRequest(permission))
+        }
+
         // handle recover button click
         vb.recoverButton.setOnClickListener { button ->
             if (isRecovering) return@setOnClickListener
+            val permission = vm.scanPermission
+            if (permission != null && mediaAccess(requireContext(), permission) != vm.scanAccess) {
+                invalidateScanForAccessChange()
+                return@setOnClickListener
+            }
             val chosen = adapter.currentList.filter { selectedIds.contains(it.id) }
             if (chosen.isEmpty()) return@setOnClickListener
 
@@ -221,6 +243,34 @@ class ResultsFragment : Fragment() {
                 else -> false
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_vb == null) return
+        val permission = vm.scanPermission ?: return
+        val access = mediaAccess(requireContext(), permission)
+        val refresh = uiState.refreshAccessOnResume
+        uiState.refreshAccessOnResume = false
+        if (access != vm.scanAccess || (refresh && access == MediaAccess.PARTIAL)) {
+            invalidateScanForAccessChange()
+        }
+    }
+
+    override fun onStop() {
+        // The selected set may change in Settings without changing the permission grant.
+        if (activity?.isChangingConfigurations != true && vm.scanAccess == MediaAccess.PARTIAL) {
+            uiState.refreshAccessOnResume = true
+        }
+        super.onStop()
+    }
+
+    private fun invalidateScanForAccessChange() {
+        val nav = findNavController()
+        if (nav.currentDestination?.id != R.id.resultsFragment) return
+        val root = activity?.findViewById<View>(android.R.id.content)
+        exitAndCleanup()
+        root?.let { Snackbar.make(it, R.string.media_access_changed, Snackbar.LENGTH_LONG).show() }
     }
 
     // perform compatible success or failure feedback after recovery completes
@@ -339,6 +389,7 @@ class ResultsFragment : Fragment() {
 
     // update recover button label and state
     private fun updateRecoverButton() {
+        vb.manageAccessButton.isEnabled = !isRecovering
         if (isRecovering) {
             vb.recoverButton.isEnabled = false
             vb.recoverButton.text = getString(R.string.recovering)
