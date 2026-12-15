@@ -22,7 +22,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
-import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withResumed
 import androidx.navigation.NavOptions
 import androidx.navigation.fragment.findNavController
 import kotlinx.coroutines.CancellationException
@@ -95,13 +95,10 @@ class ScanFragment : Fragment() {
     // runtime permission launcher (android 13+)
     private val requestPerm =
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            if (_vb == null || !isAdded) return@registerForActivityResult
+            if (_vb == null || !isAdded || canceled) return@registerForActivityResult
 
             if (hasPermission(selectedType)) {
-                if (!started) {
-                    started = true
-                    start(selectedType)
-                }
+                start(selectedType)
             } else {
                 showPermissionState()
             }
@@ -144,10 +141,7 @@ class ScanFragment : Fragment() {
 
         // check permission and kick off scan
         if (hasPermission(selectedType)) {
-            if (!started) {
-                started = true
-                start(selectedType)
-            }
+            start(selectedType)
         } else {
             showPermissionState()
         }
@@ -171,6 +165,8 @@ class ScanFragment : Fragment() {
     // ---- scanning flow -------------------------------------------------------
 
     private fun start(type: TypeChoice) = withVb {
+        if (canceled || started) return@withVb
+        started = true
         waitingForPermission = false
         stoppedDuringScan = false
         // show scanning ui and hide state screens
@@ -226,6 +222,7 @@ class ScanFragment : Fragment() {
                         }
                     }
                 }.getOrElse {
+                    if (it is CancellationException) throw it
                     // handle both securityexception (perm revoked) and general errors
                     if (it is SecurityException) {
                         showPermissionState()
@@ -243,52 +240,42 @@ class ScanFragment : Fragment() {
                 if (!countAnimDone.isCompleted) animateCountTo(finalTotal)
                 countAnimDone.await()
 
-                // discard results if access changed during the scan
-                if (mediaAccess(requireContext(), permission) != access) {
-                    stopPulses()
-                    showAccessChangedState()
-                    return@launch
-                }
+                // finish once, within the same cancellable scan job, when the view is resumed
+                viewLifecycleOwner.lifecycle.withResumed {
+                    if (canceled || navigating) return@withResumed
+                    val nav = findNavController()
+                    if (nav.currentDestination?.id != R.id.scanFragment) return@withResumed
 
-                // if nothing found, show the "no media" state and do not navigate
-                if (items.isEmpty()) {
-                    stopPulses()
-                    showNoMediaState()
-                    return@launch
-                }
+                    // check access immediately before displaying or publishing results
+                    if (mediaAccess(requireContext(), permission) != access) {
+                        stopPulses()
+                        showAccessChangedState()
+                        return@withResumed
+                    }
 
-                // publish results to the shared viewmodel (consumed by resultsfragment)
-                vm.scanPermission = permission
-                vm.scanAccess = access
-                vm.results = items
+                    if (items.isEmpty()) {
+                        stopPulses()
+                        showNoMediaState()
+                        return@withResumed
+                    }
 
-                // navigate out only once, and only when we're in a safe lifecycle state
-                if (!navigating) {
+                    vm.scanPermission = permission
+                    vm.scanAccess = access
+                    vm.results = items
                     navigating = true
                     vb.cancelButton.isEnabled = false
-                    navigateToResultsSafely()
-                }
-            } catch (t: Throwable) {
-                if (t is CancellationException) return@launch
-                stopCountTicker()
-                showErrorState()
-            }
-        }
-    }
-
-    // wait until resumed and then navigate, with guards to avoid crashes after cancel/back
-    private fun navigateToResultsSafely() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                if (canceled) return@repeatOnLifecycle
-                val nav = findNavController()
-                if (nav.currentDestination?.id == R.id.scanFragment) {
                     val opts = NavOptions.Builder()
                         .setPopUpTo(R.id.scanFragment, true)
                         .build()
-                    runCatching { nav.navigate(R.id.action_scan_to_results, null, opts) }
+                    nav.navigate(R.id.action_scan_to_results, null, opts)
                 }
-                return@repeatOnLifecycle
+            } catch (t: Throwable) {
+                if (t is CancellationException) return@launch
+                navigating = false
+                vm.results = emptyList()
+                stopCountTicker()
+                stopPulses()
+                showErrorState()
             }
         }
     }
@@ -531,6 +518,7 @@ class ScanFragment : Fragment() {
 
     // no media found for the chosen type
     private fun showNoMediaState() {
+        started = false
         showScanUI(false)
         vb.stateTitle.text = getString(R.string.no_media_title)
         activeAccess = null
@@ -546,7 +534,6 @@ class ScanFragment : Fragment() {
             vb.stateSecondary.text = getString(R.string.manage_media_access)
             vb.stateSecondary.setOnClickListener { button ->
                 button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                started = false
                 requestPerm.launch(mediaPermissionRequest(requiredPerm(selectedType)))
             }
         }
@@ -563,6 +550,8 @@ class ScanFragment : Fragment() {
 
     // unexpected error during scan
     private fun showErrorState() {
+        started = false
+        waitingForPermission = false
         activeAccess = null
         showScanUI(false)
         vb.stateTitle.text = getString(R.string.scan_error_title)
@@ -571,7 +560,6 @@ class ScanFragment : Fragment() {
         vb.statePrimary.setOnClickListener { button ->
             button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
             if (hasPermission(selectedType)) {
-                started = false
                 start(selectedType)
             } else {
                 showPermissionState()
@@ -599,9 +587,8 @@ class ScanFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        if (_vb == null) return
+        if (_vb == null || canceled) return
         if (waitingForPermission && hasPermission(selectedType) && !started) {
-            started = true
             start(selectedType)
         } else if (stoppedDuringScan && activeAccess != null) {
             val currentAccess = mediaAccess(requireContext(), requiredPerm(selectedType))
@@ -620,7 +607,7 @@ class ScanFragment : Fragment() {
     }
 
     override fun onStop() {
-        stoppedDuringScan = activeAccess != null && !navigating
+        stoppedDuringScan = activeAccess != null && !canceled && !navigating
         // stop pulses when we leave the foreground to save work/battery
         withVb { if (runningAnims.isNotEmpty() || pulseAlphaAnimators.isNotEmpty()) stopPulses() }
         super.onStop()
