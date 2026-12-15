@@ -69,6 +69,8 @@ Android 14+ permits users to grant access only to selected photos or videos. The
 - Results stores the permission context of the scan in memory; changed access or return from the background with partial access invalidates the old results and returns to Home for a fresh scan
 - re-selection from Results also returns to Home for a fresh scan; ordinary configuration changes retain the existing Results state
 
+Returning to Results from the background with partial visual access invalidates the scan even if the selected media has not changed. This may also interrupt an active recovery when the Results view is destroyed. Successfully published recovery copies remain intact.
+
 Android's partial visual permission is shared by photos and videos, so a partial grant does not guarantee that any particular type has selected files. Audio access is separate and unaffected.
 
 ## Recovered file viewers
