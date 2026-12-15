@@ -1,5 +1,10 @@
 # Changelog
 
+### 1.5.0
+- added native Android 14+ selected photo and video access support while retaining separate photo, video, and audio requests
+- clarified limited access on Home, scan results, empty scans, and the recovered media viewer, with native media re-selection
+- refreshed permission state and invalidated stale scan results when media access may have changed
+
 ### 1.4.2
 - preserved Results selections, sorting, grid/list mode, and scroll restoration across normal configuration changes
 - cancelled obsolete video-thumbnail fallback work and released adapter data when Results and Recovered Photos/Videos views are destroyed
