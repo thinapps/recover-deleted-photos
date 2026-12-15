@@ -24,10 +24,10 @@ import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
-import androidx.lifecycle.findViewTreeLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import coil.dispose
 import coil.load
 import coil.request.Parameters
 import coil.request.videoFrameMillis
@@ -57,6 +57,7 @@ class RecoveredFragment : Fragment() {
     private val vb get() = _vb!!
     private lateinit var adapter: RecoveredAdapter
     private var loadJob: Job? = null
+    private val thumbnailJobs = mutableMapOf<ImageView, Job>()
 
     private data class LoadResult(
         val items: List<MediaItem>,
@@ -296,6 +297,14 @@ class RecoveredFragment : Fragment() {
         return String.format(Locale.US, "%.1f %s", scaled, units[group])
     }
 
+    // cancel obsolete fallback work when a thumbnail is rebound or recycled
+    private fun clearThumbnail(imageView: ImageView) {
+        imageView.setTag(R.id.thumb, null)
+        thumbnailJobs.remove(imageView)?.cancel()
+        imageView.dispose()
+        imageView.setImageDrawable(null)
+    }
+
     // load video frames with a graceful fallback
     private fun loadVideoThumbWithFallback(iv: ImageView, uri: Uri, mime: String?) {
         iv.setTag(R.id.thumb, uri)
@@ -315,16 +324,25 @@ class RecoveredFragment : Fragment() {
             listener(
                 onError = { _, _ ->
                     if (iv.getTag(R.id.thumb) != uri) return@listener
-                    val owner = iv.findViewTreeLifecycleOwner() ?: return@listener
-                    owner.lifecycleScope.launch(Dispatchers.IO) {
+                    val owner = viewLifecycleOwnerLiveData.value ?: return@listener
+                    val w = iv.width.coerceAtLeast(200)
+                    val h = iv.height.coerceAtLeast(200)
+                    val resolver = iv.context.contentResolver
+                    thumbnailJobs.remove(iv)?.cancel()
+                    thumbnailJobs[iv] = owner.lifecycleScope.launch {
                         try {
-                            val w = iv.width.coerceAtLeast(200)
-                            val h = iv.height.coerceAtLeast(200)
-                            val thumb = iv.context.contentResolver.loadThumbnail(
-                                uri,
-                                Size(w, h),
-                                null
-                            )
+                            val thumb = withContext(Dispatchers.IO) {
+                                suspendCancellableCoroutine { continuation ->
+                                    val signal = CancellationSignal()
+                                    continuation.invokeOnCancellation { signal.cancel() }
+                                    try {
+                                        val result = resolver.loadThumbnail(uri, Size(w, h), signal)
+                                        if (continuation.isActive) continuation.resume(result)
+                                    } catch (error: Exception) {
+                                        if (continuation.isActive) continuation.resumeWithException(error)
+                                    }
+                                }
+                            }
                             withContext(Dispatchers.Main) {
                                 if (iv.getTag(R.id.thumb) == uri) iv.setImageBitmap(thumb)
                             }
@@ -357,6 +375,7 @@ class RecoveredFragment : Fragment() {
 
     // simple audio vs image/video styling
     private fun applyMediaStyling(binding: ItemMediaBinding, item: MediaItem) {
+        clearThumbnail(binding.thumb)
         val mt = item.mimeType.takeIf { it.isNotBlank() }
         val isVideo = item.isProbablyVideo || (mt?.startsWith("video/") == true)
         val isAudio = !isVideo && (mt?.startsWith("audio/") == true)
@@ -429,11 +448,20 @@ class RecoveredFragment : Fragment() {
         override fun onBindViewHolder(holder: VH, position: Int) {
             holder.bind(data[position])
         }
+
+        override fun onViewRecycled(holder: VH) {
+            clearThumbnail(holder.binding.thumb)
+            super.onViewRecycled(holder)
+        }
     }
 
     override fun onDestroyView() {
         loadJob?.cancel()
         loadJob = null
+        _vb?.recycler?.adapter = null
+        adapter.submit(emptyList())
+        thumbnailJobs.values.forEach { it.cancel() }
+        thumbnailJobs.clear()
         _vb = null
         super.onDestroyView()
     }
