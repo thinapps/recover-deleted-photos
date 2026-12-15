@@ -446,6 +446,10 @@ class RecoveredFragment : Fragment() {
         private val click: (MediaItem) -> Unit
     ) : RecyclerView.Adapter<RecoveredAdapter.VH>() {
 
+        init {
+            stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+        }
+
         private val data = mutableListOf<MediaItem>()
 
         fun submit(list: List<MediaItem>) {
