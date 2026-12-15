@@ -49,11 +49,7 @@ Home and Scan use scrollable layouts that retain their normal presentation when 
 
 Validate landscape, split-screen, foldable transitions, larger fonts, and scroll restoration on supported devices. Active scans and recovery work remain tied to their view lifecycle; completed recovery copies are preserved if recovery is interrupted. These targeted improvements do not establish full adaptive quality compliance without device testing.
 
-## Results performance
-
-Results ordering runs on `Dispatchers.Default` instead of the main thread. A newly requested sort cancels the previous coroutine, and a generation guard prevents an older completed sort from replacing the latest selected order.
-
-Results and Recovered Photos/Videos cancel obsolete video-thumbnail fallback jobs and their MediaStore cancellation signals when rows are rebound or recycled. Destroying the view detaches its adapter, releases its list, and cancels remaining fallback jobs. Normal row binding lets Coil replace image requests without explicitly clearing the drawable; recycled rows dispose their requests and clear their drawables. Fallback callbacks remain tied to the originating view lifecycle. The existing thumbnail loading and fallback sequence is unchanged.
+For runtime performance, memory monitoring, and optimization decisions, see [Performance](performance.md). Upcoming store requirements are tracked in [Google Play](google-play.md).
 
 ## Interaction feedback
 
