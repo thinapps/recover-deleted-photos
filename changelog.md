@@ -1,5 +1,9 @@
 # Changelog
 
+### 1.4.2
+- preserved Results selections, sorting, grid/list mode, and scroll restoration across normal configuration changes
+- cancelled obsolete video-thumbnail fallback work and released adapter data when Results and Recovered Photos/Videos views are destroyed
+
 ### 1.4.1
 - made the Home screen scroll safely on short, landscape, and enlarged layouts while keeping footer spacing on normal screens
 - removed unused Parcelize support and orphaned string, color, style, and drawable resources
