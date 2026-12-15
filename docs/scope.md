@@ -10,7 +10,7 @@ Recover Deleted Photos is a focused local utility for finding and recovering pho
 - Explicit selection and recovery of one or more files as new copies in `Pictures/Recovered` or `Music/Recovered`
 - Browsing recovered copies and opening them through compatible external Android apps
 
-See [Scanning](scanning.md) and [Permissions](permissions.md) for the exact behavior and access limitations.
+See [Scanning](scanning.md) and [Recovery](recovery.md) for the technical workflows, [Permissions](permissions.md) for access limitations, and [Interface](interface.md) for screen behavior.
 
 ## Product boundaries
 
