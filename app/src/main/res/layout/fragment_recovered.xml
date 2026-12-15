@@ -6,6 +6,24 @@
     android:layout_height="match_parent">
 
     <TextView
+        android:id="@+id/limitedAccessMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/space_8"
+        android:text="@string/limited_media_access"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:visibility="gone" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/manageAccessButton"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/minimum_touch_target"
+        android:text="@string/manage_media_access"
+        android:visibility="gone" />
+
+    <TextView
         android:id="@+id/stateMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
