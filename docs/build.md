@@ -71,4 +71,4 @@ Navigation continues to use AndroidX Navigation and `OnBackPressedDispatcher`. T
 
 ## Permissions
 
-The app does not add or broaden permissions beyond the scoped media access declared in the manifest. Android 14 selected-media access and re-selection UI remain deferred to a later permission-focused release.
+The app does not add or broaden permissions beyond the scoped media access declared in the manifest. Android 14+ selected-media access and native re-selection are supported; see [Permissions](permissions.md).
