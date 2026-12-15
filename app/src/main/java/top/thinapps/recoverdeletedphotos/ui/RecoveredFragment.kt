@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.database.Cursor
 import android.graphics.Color
 import android.net.Uri
@@ -13,13 +12,14 @@ import android.os.CancellationSignal
 import android.os.OperationCanceledException
 import android.provider.MediaStore
 import android.util.Size
+import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.AttrRes
-import androidx.core.content.ContextCompat
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
@@ -27,6 +27,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import coil.dispose
 import coil.load
 import coil.request.Parameters
@@ -58,6 +59,9 @@ class RecoveredFragment : Fragment() {
     private lateinit var adapter: RecoveredAdapter
     private var loadJob: Job? = null
     private val thumbnailJobs = mutableMapOf<ImageView, Job>()
+    private val manageAccess = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (_vb != null && isAdded) loadRecoveredItems()
+    }
 
     private data class LoadResult(
         val items: List<MediaItem>,
@@ -84,6 +88,10 @@ class RecoveredFragment : Fragment() {
         vb.recycler.layoutManager = LinearLayoutManager(requireContext())
         adapter = RecoveredAdapter { item -> openItem(item) }
         vb.recycler.adapter = adapter
+        vb.manageAccessButton.setOnClickListener { button ->
+            button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            chooseMediaAccess()
+        }
     }
 
     override fun onResume() {
@@ -98,8 +106,13 @@ class RecoveredFragment : Fragment() {
         loadJob?.cancel()
         adapter.submit(emptyList())
 
-        val canReadImages = hasImagePermission()
-        val canReadVideos = hasVideoPermission()
+        val imageAccess = mediaAccess(requireContext(), Manifest.permission.READ_MEDIA_IMAGES)
+        val videoAccess = mediaAccess(requireContext(), Manifest.permission.READ_MEDIA_VIDEO)
+        val canReadImages = imageAccess != MediaAccess.DENIED
+        val canReadVideos = videoAccess != MediaAccess.DENIED
+        val partial = imageAccess == MediaAccess.PARTIAL || videoAccess == MediaAccess.PARTIAL
+        binding.limitedAccessMessage.isVisible = partial
+        binding.manageAccessButton.isVisible = partial
         if (!canReadImages && !canReadVideos) {
             binding.stateMessage.text = getString(R.string.recovered_permission_required)
             binding.stateMessage.isVisible = true
@@ -130,16 +143,25 @@ class RecoveredFragment : Fragment() {
         }
     }
 
-    private fun hasImagePermission(): Boolean =
-        hasPermission(Manifest.permission.READ_MEDIA_IMAGES)
-
-    private fun hasVideoPermission(): Boolean =
-        hasPermission(Manifest.permission.READ_MEDIA_VIDEO)
-
-    private fun hasPermission(perm: String): Boolean {
-        return ContextCompat.checkSelfPermission(
-            requireContext(), perm
-        ) == PackageManager.PERMISSION_GRANTED
+    private fun chooseMediaAccess() {
+        val permissions = listOf(
+            Manifest.permission.READ_MEDIA_IMAGES to R.string.type_photos,
+            Manifest.permission.READ_MEDIA_VIDEO to R.string.type_videos
+        ).filter { (permission, _) ->
+            mediaAccess(requireContext(), permission) == MediaAccess.PARTIAL
+        }
+        if (permissions.size == 1) {
+            manageAccess.launch(mediaPermissionRequest(permissions.first().first))
+        } else if (permissions.size > 1) {
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.manage_media_access)
+                .setItems(permissions.map { getString(it.second) }.toTypedArray()) { _, which ->
+                    if (_vb != null && isAdded) {
+                        manageAccess.launch(mediaPermissionRequest(permissions[which].first))
+                    }
+                }
+                .show()
+        }
     }
 
     // query accessible Photos + Videos under the exact Pictures/Recovered path
