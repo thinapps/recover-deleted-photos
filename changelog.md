@@ -1,5 +1,9 @@
 # Changelog
 
+### 1.5.1
+- improved Scan screen usability in landscape and smaller windows
+- improved scroll position restoration in recovered-media viewers across configuration changes
+
 ### 1.5.0
 - added native Android 14+ selected photo and video access support while retaining separate photo, video, and audio requests
 - clarified limited access on Home, scan results, empty scans, and the recovered media viewer, with native media re-selection
