@@ -16,14 +16,4 @@ It can inspect only media records that Android exposes through MediaStore and ca
 
 MediaStore IDs are used only as stable tie-breakers when multiple items share the same date. The complete content URI is used for deduplication, so identical numeric IDs from different media collections remain separate results.
 
-## Results sorting and deferred features
-
-Results intentionally retain familiar native Android sorting conventions: date, size, and filename, each in ascending or descending order. Trashed items are identified by a badge in grid and list views, without overriding the selected sort order.
-
-The following proposals are deferred:
-
-- filename search: adds interface complexity and is of limited value when users do not remember the original filename
-- trash-status filters (All / Trashed / Not trashed): add another control and filtering state to an intentionally simple Results screen
-- a Trashed first sorting option or automatic prioritization of trashed items: introduces a special-case ordering that departs from the existing Android-style sorting conventions
-
-Reconsider these ideas only if user feedback demonstrates a practical need that outweighs the additional interface complexity. They are not planned release features.
+See [Scope](scope.md#results-sorting-and-deferred-features) for the current sorting conventions and deferred result features.
