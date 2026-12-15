@@ -18,6 +18,8 @@ A compact Privacy Policy link appears below the Home footer. It opens a Material
 
 The policy documents local MediaStore scanning and its forensic-recovery limits, temporary in-memory results, relative storage folder path metadata, recovery copies in shared media storage, possible visibility or synchronization by other device services, user-initiated recovered-file opening in external apps, disabled Android cloud backup, and the absence of accounts, advertising, analytics, or a ThinApps-operated cloud service.
 
+See [Scope](scope.md#product-boundaries) for the local-only product boundaries and [Google Play](google-play.md#policy-and-compliance) for store declarations and privacy disclosures.
+
 ## Separate media permissions
 
 Photos, videos, and audio use separate Android permissions. Android can show one combined dialog for image and video access only when both permissions are requested together.
@@ -46,6 +48,8 @@ The request history is temporary and resets when the Home view is destroyed. It 
 
 The Home screen refreshes its button label and limited-access controls in `onResume`. When visual access is partial, Manage access opens Android's re-selection dialog for the selected media type without automatically starting a scan.
 
+See [Interface](interface.md#screen-flow) for the screen flow and interaction conventions.
+
 ## Scan screen flow
 
 The Scan screen checks the selected permission before scanning and again immediately before the MediaStore query begins.
@@ -56,6 +60,8 @@ When permission is missing, it offers actions to:
 - request the selected permission again
 
 A revoked permission or `SecurityException` during scanning returns to the permission-required state. Returning from Settings with access restored restarts a permission-blocked scan. If access changes during scanning, or a limited scan was interrupted by leaving the foreground, stale results are discarded and the user can retry.
+
+See [Scanning](scanning.md) for query scope, progress, cancellation, and provider failure handling.
 
 ## Android 14+ partial visual access
 
