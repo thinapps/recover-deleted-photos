@@ -43,6 +43,12 @@ Layouts, styles, shape drawables, and vector intrinsic sizes reference these nam
 
 Scan results remain in an activity-scoped `ScanViewModel` across normal configuration changes but are not serialized or persisted. A separate Results-scoped ViewModel retains selected IDs, grid/list mode, and sorting while the Results destination exists. An interrupted recovery clears the selection because some copies may already have been published. RecyclerView restores its scroll state after the asynchronously sorted list becomes available. Explicit sort changes still scroll to the top. If Android restores the Results destination after process death and the temporary result list is no longer available, the app returns to Home and explains that the scan must be run again instead of showing a misleading empty Results screen.
 
+## Adaptive compatibility
+
+Home and Scan use scrollable layouts that retain their normal presentation when space permits and allow controls and state messages to remain reachable in short windows. Both recovered-media viewers defer RecyclerView state restoration until asynchronously loaded items are available, matching the Results adapter's state restoration policy. Permission checks and reload behavior remain unchanged.
+
+Validate landscape, split-screen, foldable transitions, larger fonts, and scroll restoration on supported devices. Active scans and recovery work remain tied to their view lifecycle; completed recovery copies are preserved if recovery is interrupted. These targeted improvements do not establish full adaptive quality compliance without device testing.
+
 ## Results performance
 
 Results ordering runs on `Dispatchers.Default` instead of the main thread. A newly requested sort cancels the previous coroutine, and a generation guard prevents an older completed sort from replacing the latest selected order.
