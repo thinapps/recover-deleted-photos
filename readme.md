@@ -11,13 +11,13 @@ Recover Deleted Photos follows the shared ThinApps Guidelines by default; the ap
 | Document | Description |
 | --- | --- |
 | [Agent Instructions](agents.md) | Defines persistent repository instructions, precedence, product guardrails, commit policy, workflow rules, and review expectations for coding agents. |
-| [Scope](docs/scope.md) | Defines the supported product, intentional boundaries, deferred features, and criteria for future changes. |
-| [Scanning](docs/scanning.md) | Explains MediaStore scanning, supported results, exclusions, paging, deduplication, progress, and recovery limitations. |
-| [Recovery](docs/recovery.md) | Documents recovery destinations, streaming, copy validation, failure handling, cancellation, and recovered-file viewing. |
-| [Permissions](docs/permissions.md) | Documents Android media permissions, privacy behavior, permission flows, partial visual access, recovered-file viewers, and recovery writes. |
-| [Interface](docs/interface.md) | Documents screen flow, Results controls, UI resources, adaptive layouts, accessibility, and interaction feedback. |
-| [Build](docs/build.md) | Records Android support, build tooling, release and repository workflows, transient state, and platform behavior. |
+| [Scope](docs/scope.md) | Defines supported recovery capabilities, intentional product and privacy boundaries, deferred features, and criteria for evaluating future changes. |
+| [Scanning](docs/scanning.md) | Explains MediaStore query scope, media exclusions, pagination, URI deduplication, date handling, progress updates, cancellation, and provider errors. |
+| [Recovery](docs/recovery.md) | Documents recovery destinations, sequential file streaming, pending publication, byte-count validation, failure handling, and recovered-file viewing. |
+| [Permissions](docs/permissions.md) | Documents scoped Android media permissions, privacy disclosures, native selected-media access, permission changes, and recovered-file access rules. |
+| [Interface](docs/interface.md) | Describes the screen flow, Results sorting and selection controls, shared UI resources, adaptive layout behavior, accessibility, and haptic feedback. |
+| [Build](docs/build.md) | Records Android SDK support, build tooling, signing and release workflows, repository conventions, transient scan state, and platform integration. |
 | [Performance](docs/performance.md) | Documents scanning and rendering efficiency, memory and lifecycle cleanup, Android vitals monitoring, DEX optimization, and deferred performance work. |
-| [Google Play](docs/google-play.md) | Records the canonical store listing, policy requirements, upcoming deadlines, and compliance verification tasks. |
-| [Changelog](changelog.md) | Lists the complete version history and released changes. |
-| [ThinApps Guidelines](https://github.com/thinapps/android-guidelines) | Provides the shared product, Android, repository, workflow, privacy, Google Play, and release defaults used across ThinApps projects. |
+| [Google Play](docs/google-play.md) | Records the canonical store listing, permission and privacy policies, upcoming Google Play requirements, deadlines, and compliance verification tasks. |
+| [Changelog](changelog.md) | Lists the complete version history, including released features, bug fixes, performance improvements, and Android platform compatibility changes. |
+| [ThinApps Guidelines](https://github.com/thinapps/android-guidelines) | Provides the shared product, Android, repository, workflow, privacy, Google Play, and release defaults that guide maintenance across ThinApps projects. |
