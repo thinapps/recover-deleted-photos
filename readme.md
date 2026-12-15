@@ -13,6 +13,7 @@ Recover Deleted Photos follows the shared ThinApps Guidelines by default; the ap
 | [Agent Instructions](agents.md) | Defines persistent repository instructions, precedence, product guardrails, commit policy, workflow rules, and review expectations for coding agents. |
 | [Scope](docs/scope.md) | Defines the supported product, intentional boundaries, deferred features, and criteria for future changes. |
 | [Scanning](docs/scanning.md) | Explains MediaStore scanning, supported results, exclusions, paging, deduplication, progress, and recovery limitations. |
+| [Recovery](docs/recovery.md) | Documents recovery destinations, streaming, copy validation, failure handling, cancellation, and recovered-file viewing. |
 | [Permissions](docs/permissions.md) | Documents Android media permissions, privacy behavior, permission flows, partial visual access, recovered-file viewers, and recovery writes. |
 | [Build](docs/build.md) | Records Android support, build tooling, release and repository workflows, UI resources, transient state, adaptive compatibility, feedback, and platform behavior. |
 | [Performance](docs/performance.md) | Documents scanning and rendering efficiency, memory and lifecycle cleanup, Android vitals monitoring, DEX optimization, and deferred performance work. |
