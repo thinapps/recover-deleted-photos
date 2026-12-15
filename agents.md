@@ -58,6 +58,19 @@ The release workflow in `.github/workflows/android-release.yml` is manual-only t
 - For a release, complete all approved one-file commits first, confirm that version and documentation sources are aligned, and dispatch the intended workflow from the final commit.
 - Inspect failures before rerunning a workflow; do not repeatedly rerun unexplained failures.
 
+## Documentation Index
+
+Maintain the documentation table in `readme.md` as the central index of repository documentation.
+
+- Include every maintained document, including agent instructions, the changelog, and the shared ThinApps Android Guidelines.
+- Use human-readable document titles in Title Case rather than raw filenames.
+- Link repository documents using relative paths and external documentation using absolute URLs.
+- Write each description as a single informative sentence between 140 and 155 characters, including spaces and punctuation.
+- Describe each document's actual purpose and contents without unnecessary repetition or filler.
+- Arrange entries in a logical reading order, progressing from repository instructions and product scope through interface behavior, technical implementation, performance, build configuration, and release management.
+- Keep the changelog and shared guidelines at the end of the table.
+- Verify descriptions, links, completeness, and row order whenever the documentation index is revised.
+
 ## Change Review
 
 Before completing a task:
