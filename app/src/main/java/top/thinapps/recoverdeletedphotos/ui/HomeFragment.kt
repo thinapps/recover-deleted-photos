@@ -2,7 +2,6 @@ package top.thinapps.recoverdeletedphotos.ui
 
 import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -11,7 +10,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -42,10 +40,10 @@ class HomeFragment : Fragment() {
     // prevents duplicate navigation from rapid repeat taps
     private var navigating = false
 
-    // permission launcher for a single permission
+    // request only the selected media type, including native partial access when available
     private val requestPerm = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
         // skip if fragment or its view is no longer active
         val binding = _vb ?: return@registerForActivityResult
         if (!isAdded) return@registerForActivityResult
@@ -55,7 +53,7 @@ class HomeFragment : Fragment() {
         pendingType = null
 
         // navigate on success else refresh label
-        if (granted && type != null) {
+        if (type != null && mediaAccess(requireContext(), requiredPerm(type)) != MediaAccess.DENIED) {
             navigateToScan(type)
         } else {
             binding.startButton.isEnabled = true
@@ -110,7 +108,7 @@ class HomeFragment : Fragment() {
             val perm = requiredPerm(type)
 
             // flow 1 permission granted -> start scan
-            if (hasPermission(perm)) {
+            if (mediaAccess(requireContext(), perm) != MediaAccess.DENIED) {
                 navigateToScan(type)
                 return@setOnClickListener
             }
@@ -119,11 +117,19 @@ class HomeFragment : Fragment() {
             if (perm !in requestedPermissions) {
                 pendingType = type
                 requestedPermissions += perm
-                requestPerm.launch(perm)
+                requestPerm.launch(mediaPermissionRequest(perm))
             } else {
                 openAppSettings()
                 vb.startButton.isEnabled = true
             }
+        }
+
+        vb.manageAccessButton.setOnClickListener { button ->
+            val perm = requiredPerm(currentType())
+            if (mediaAccess(requireContext(), perm) != MediaAccess.PARTIAL) return@setOnClickListener
+            button.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            pendingType = null
+            requestPerm.launch(mediaPermissionRequest(perm))
         }
 
         // subtle entrance animation for title and subtitle
@@ -150,8 +156,11 @@ class HomeFragment : Fragment() {
     // updates the primary button text based on permission and request history
     private fun updateButtonText() {
         val perm = requiredPerm(currentType())
+        val access = mediaAccess(requireContext(), perm)
+        vb.limitedAccessMessage.isVisible = access == MediaAccess.PARTIAL
+        vb.manageAccessButton.isVisible = access == MediaAccess.PARTIAL
         val textRes = when {
-            hasPermission(perm) -> R.string.start_scan
+            access != MediaAccess.DENIED -> R.string.start_scan
             perm !in requestedPermissions -> R.string.start_scan
             else -> R.string.action_grant_settings
         }
@@ -171,12 +180,6 @@ class HomeFragment : Fragment() {
         TypeChoice.PHOTOS -> Manifest.permission.READ_MEDIA_IMAGES
         TypeChoice.VIDEOS -> Manifest.permission.READ_MEDIA_VIDEO
         TypeChoice.AUDIO -> Manifest.permission.READ_MEDIA_AUDIO
-    }
-
-    // checks if a permission is already granted
-    private fun hasPermission(perm: String): Boolean {
-        return ContextCompat.checkSelfPermission(requireContext(), perm) ==
-            PackageManager.PERMISSION_GRANTED
     }
 
     // opens system app settings for this package
