@@ -4,7 +4,7 @@ Recover Deleted Photos prioritizes predictable responsiveness, bounded resource 
 
 ## Scanning and recovery
 
-MediaStore queries run off the main thread, read large result sets in pages, and deduplicate content URIs without a separate preliminary count query. Results remain temporary in-memory metadata, not a persistent media index. Paging limits individual query work but does not cap the total accumulated result list. See [Scanning](scanning.md) for query behavior and [Permissions](permissions.md) for access, recovery validation, and cancellation.
+MediaStore queries run off the main thread, read large result sets in pages, and deduplicate content URIs without a separate preliminary count query. Results remain temporary in-memory metadata, not a persistent media index. Paging limits individual query work but does not cap the total accumulated result list. See [Scanning](scanning.md) for query behavior, [Permissions](permissions.md) for access, and [Recovery](recovery.md) for copy validation and cancellation.
 
 Recovery streams file contents to pending MediaStore destinations rather than loading entire source files into memory. Do not trade copy validation or partial-file cleanup for throughput.
 
