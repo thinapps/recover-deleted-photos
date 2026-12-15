@@ -41,13 +41,13 @@ Layouts, styles, shape drawables, and vector intrinsic sizes reference these nam
 
 ## Transient scan state
 
-Scan results remain in an activity-scoped `ScanViewModel` across normal configuration changes but are not serialized or persisted. A separate Results-scoped ViewModel retains selected IDs, grid/list mode, and sorting while the Results destination exists. RecyclerView restores its scroll state after the asynchronously sorted list becomes available. Explicit sort changes still scroll to the top. If Android restores the Results destination after process death and the temporary result list is no longer available, the app returns to Home and explains that the scan must be run again instead of showing a misleading empty Results screen.
+Scan results remain in an activity-scoped `ScanViewModel` across normal configuration changes but are not serialized or persisted. A separate Results-scoped ViewModel retains selected IDs, grid/list mode, and sorting while the Results destination exists. An interrupted recovery clears the selection because some copies may already have been published. RecyclerView restores its scroll state after the asynchronously sorted list becomes available. Explicit sort changes still scroll to the top. If Android restores the Results destination after process death and the temporary result list is no longer available, the app returns to Home and explains that the scan must be run again instead of showing a misleading empty Results screen.
 
 ## Results performance
 
 Results ordering runs on `Dispatchers.Default` instead of the main thread. A newly requested sort cancels the previous coroutine, and a generation guard prevents an older completed sort from replacing the latest selected order.
 
-Results and Recovered Photos/Videos cancel obsolete video-thumbnail fallback jobs and their MediaStore cancellation signals when rows are rebound or recycled. Destroying the view detaches its adapter, releases its list, and cancels remaining fallback jobs. The existing thumbnail loading and fallback sequence is unchanged.
+Results and Recovered Photos/Videos cancel obsolete video-thumbnail fallback jobs and their MediaStore cancellation signals when rows are rebound or recycled. Destroying the view detaches its adapter, releases its list, and cancels remaining fallback jobs. Normal row binding lets Coil replace image requests without explicitly clearing the drawable; recycled rows dispose their requests and clear their drawables. Fallback callbacks remain tied to the originating view lifecycle. The existing thumbnail loading and fallback sequence is unchanged.
 
 ## Interaction feedback
 
