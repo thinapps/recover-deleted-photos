@@ -62,14 +62,16 @@ The release workflow in `.github/workflows/android-release.yml` is manual-only t
 
 ## README Overview
 
-The product overview immediately below the README's H1 should provide a useful, accurate introduction to the application.
+The product overview immediately below the README's H1 should provide a comprehensive, concise, and accurate introduction to the application.
 
-- Aim for two or three substantive, well-developed paragraphs.
-- Introduce the application, its primary purpose, core functionality, and practical use cases.
-- Explain relevant design decisions, privacy commitments, platform compatibility, and product limitations where appropriate.
-- Use natural, factual American English without excessive marketing language, keyword stuffing, or unnecessary technical detail.
-- Maintain consistency with the application's actual behavior, product scope, Google Play listing, and privacy disclosures.
-- Periodically review and revise the overview as the application evolves, ensuring it remains representative of the current product rather than its original release.
+- Aim for three to five substantive, well-developed paragraphs, adjusting the length to the application's complexity.
+- Cover the application's purpose, core functionality, primary workflows, practical use cases, and meaningful differentiators.
+- Explain relevant design decisions, privacy commitments, Android compatibility, and important product limitations.
+- Prioritize completeness of meaningful information over arbitrary word or character counts.
+- Avoid filler, repetition, excessive marketing language, keyword stuffing, and unnecessary implementation details.
+- Use natural, factual American English.
+- Maintain consistency with implemented behavior, product scope, Google Play listings, and privacy disclosures.
+- Periodically review and revise the overview as the application evolves.
 
 ## Documentation Index
 
