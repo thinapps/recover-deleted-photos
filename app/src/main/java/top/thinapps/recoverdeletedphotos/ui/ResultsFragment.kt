@@ -136,7 +136,8 @@ class ResultsFragment : Fragment() {
             adapter.notifyDataSetChanged()
 
             val appContext = requireContext().applicationContext
-            viewLifecycleOwner.lifecycleScope.launch {
+            val recoveryOwner = viewLifecycleOwner
+            recoveryOwner.lifecycleScope.launch {
                 val isMusicRecovery = areAllItemsAudio(chosen)
 
                 try {
@@ -150,6 +151,8 @@ class ResultsFragment : Fragment() {
                         SnackbarUtils.showRecovered(it, recoveredCount, isMusicRecovery)
                     }
                 } catch (cancelled: CancellationException) {
+                    // an interrupted batch may already have published some copies
+                    if (viewLifecycleOwnerLiveData.value === recoveryOwner) selectedIds.clear()
                     throw cancelled
                 } catch (_: Throwable) {
                     performRecoveryResultHaptic(false)
@@ -157,8 +160,9 @@ class ResultsFragment : Fragment() {
                         SnackbarUtils.showRecovered(it, 0, isMusicRecovery)
                     }
                 } finally {
-                    isRecovering = false
-                    val binding = _vb
+                    val sameView = viewLifecycleOwnerLiveData.value === recoveryOwner
+                    if (sameView) isRecovering = false
+                    val binding = if (sameView) _vb else null
                     if (binding != null) {
                         binding.recoverButton.isPressed = false
                         binding.recoverButton.isActivated = false
@@ -348,6 +352,9 @@ class ResultsFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        // do not carry an interrupted recovery batch into a recreated screen
+        if (isRecovering) selectedIds.clear()
+        isRecovering = false
         sortGeneration++
         sortJob?.cancel()
         sortJob = null
@@ -369,16 +376,21 @@ class ResultsFragment : Fragment() {
         }
     }
 
-    // cancel obsolete fallback work when a thumbnail is rebound or recycled
-    private fun clearThumbnail(imageView: ImageView) {
+    // cancel obsolete fallback work without clearing a thumbnail during normal binding
+    private fun cancelThumbnailFallback(imageView: ImageView) {
         imageView.setTag(R.id.thumb, null)
         thumbnailJobs.remove(imageView)?.cancel()
+    }
+
+    private fun clearThumbnail(imageView: ImageView) {
+        cancelThumbnailFallback(imageView)
         imageView.dispose()
         imageView.setImageDrawable(null)
     }
 
     // load video frames with a graceful fallback
     private fun loadVideoThumbWithFallback(imageView: ImageView, uri: Uri, mimeType: String?) {
+        val owner = viewLifecycleOwnerLiveData.value ?: return
         imageView.setTag(R.id.thumb, uri)
         imageView.load(uri) {
             crossfade(true)
@@ -388,8 +400,7 @@ class ResultsFragment : Fragment() {
             if (!mimeType.isNullOrBlank()) parameters(Parameters.Builder().set("coil#image_source_mime_type", mimeType).build())
             size(ViewSizeResolver(imageView))
             listener(onError = { _, _ ->
-                if (imageView.getTag(R.id.thumb) != uri) return@listener
-                val owner = viewLifecycleOwnerLiveData.value ?: return@listener
+                if (viewLifecycleOwnerLiveData.value !== owner || imageView.getTag(R.id.thumb) != uri) return@listener
                 val width = imageView.width.coerceAtLeast(200)
                 val height = imageView.height.coerceAtLeast(200)
                 val resolver = imageView.context.contentResolver
@@ -480,7 +491,7 @@ class ResultsFragment : Fragment() {
             fun recycleThumbnail() = clearThumbnail(b.thumb)
 
             fun bind(item: MediaItem) {
-                clearThumbnail(b.thumb)
+                cancelThumbnailFallback(b.thumb)
                 val mimeType = item.mimeType.takeIf { it.isNotBlank() }
                 val isVideo = item.isProbablyVideo || (mimeType?.startsWith("video/") == true)
                 val isAudio = !isVideo && (mimeType?.startsWith("audio/") == true)
@@ -542,7 +553,7 @@ class ResultsFragment : Fragment() {
             fun recycleThumbnail() = clearThumbnail(b.thumb)
 
             fun bind(item: MediaItem) {
-                clearThumbnail(b.thumb)
+                cancelThumbnailFallback(b.thumb)
                 val mimeType = item.mimeType.takeIf { it.isNotBlank() }
                 val isVideo = item.isProbablyVideo || (mimeType?.startsWith("video/") == true)
                 val isAudio = !isVideo && (mimeType?.startsWith("audio/") == true)
