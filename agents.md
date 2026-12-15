@@ -66,4 +66,6 @@ Before completing a task:
 - confirm code, resources, manifest, Gradle configuration, workflows, and documentation remain consistent where relevant
 - avoid unrelated cleanup or cosmetic churn
 - update app-specific documentation or the changelog when user-facing or release behavior requires it, using separate one-file commits
+- maintain the existing documentation structure: update the relevant source-of-truth document, use contextual links rather than duplicating detailed guidance, and keep the README index aligned when documents change
+- propose new documents, splits, or merges only when they address a distinct maintenance need; obtain user approval before restructuring
 - state any limitation, unverified assumption, or intentionally deferred follow-up clearly
