@@ -1,10 +1,12 @@
 # Recover Deleted Photos
 
-Recover Deleted Photos is an open-source Android application by ThinApps for finding and recovering photos, videos, and audio files that remain accessible through Android's MediaStore. Users can scan individual media collections, browse results in grid or list view, review file details and trash status, and sort results by date, size, or filename.
+Recover Deleted Photos is an open-source Android application by ThinApps for finding and recovering photos, videos, and audio files that remain accessible through Android's MediaStore. It helps users locate deleted or trashed media, misplaced downloads, camera photos, screenshots, recordings, and other media files through a simple interface without requiring technical knowledge.
 
-Selected files are recovered as new copies in dedicated media folders without modifying the originals. The app includes built-in viewers for browsing recovered files and supports opening them in compatible Android applications. It also supports Android's native selected-photo and video permissions, giving users greater control over which media the app can access.
+Users can independently scan their photo, video, or audio collections and browse the results in grid or list view. Results display thumbnails where available, filenames, dates, file sizes, and trash status, with sorting options for date, size, and filename. Android's native selected-photo and video permissions are also supported, allowing users to control which visual media the application can access.
 
-Designed as a lightweight, privacy-focused utility for Android 13 and later, Recover Deleted Photos works entirely offline without Internet permission, accounts, advertising, analytics, or tracking. It respects Android's storage protections and cannot perform forensic disk recovery or restore permanently deleted, overwritten, or inaccessible files.
+Individual or multiple selected files can be recovered as new copies without modifying the original files. Recovered photos and videos are saved to a dedicated folder under Pictures, while audio files are saved under Music. Built-in recovered-media viewers make these files easy to locate, browse, and open with compatible Android applications.
+
+Designed as a lightweight, privacy-focused utility for Android 13 and later, Recover Deleted Photos operates entirely offline without Internet permission, accounts, advertising, analytics, or tracking. The application respects Android's storage protections and does not perform forensic disk recovery, bypass system permissions, or restore permanently deleted, overwritten, or otherwise inaccessible files.
 
 ## Documentation
 
