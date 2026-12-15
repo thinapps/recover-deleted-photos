@@ -5,6 +5,7 @@ Recover Deleted Photos scans Android MediaStore locally for the selected media t
 It can inspect only media records that Android exposes through MediaStore and cannot perform forensic recovery of overwritten, inaccessible, or permanently deleted files.
 
 - normal and trashed media exposed by the device are included
+- Android 14+ partial visual access limits scans to records Android exposes; limited and empty results explain the access restriction
 - files in `Pictures/Recovered` and `Music/Recovered` are excluded from future scans
 - zero-size entries and entries without a MIME type are excluded
 - collections are queried directly for results without a separate preliminary count pass
