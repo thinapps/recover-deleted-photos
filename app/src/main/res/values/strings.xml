@@ -60,6 +60,10 @@
     <string name="perm_request_audio">Grant Audio permission</string>
     <string name="try_again">Try again</string>
 
+    <string name="limited_media_access">Limited media access. Only media you allow is included.</string>
+    <string name="manage_media_access">Manage access</string>
+    <string name="media_access_changed">Media access may have changed. Please scan again.</string>
+    <string name="no_media_partial">No media was found within your current access. You can change which files the app can access.</string>
     <string name="no_media_title">Nothing found</string>
     <string name="no_media_msg">No media was found for the selected file type.</string>
 
