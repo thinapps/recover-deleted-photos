@@ -15,7 +15,8 @@ Recover Deleted Photos follows the shared ThinApps Guidelines by default; the ap
 | [Scanning](docs/scanning.md) | Explains MediaStore scanning, supported results, exclusions, paging, deduplication, progress, and recovery limitations. |
 | [Recovery](docs/recovery.md) | Documents recovery destinations, streaming, copy validation, failure handling, cancellation, and recovered-file viewing. |
 | [Permissions](docs/permissions.md) | Documents Android media permissions, privacy behavior, permission flows, partial visual access, recovered-file viewers, and recovery writes. |
-| [Build](docs/build.md) | Records Android support, build tooling, release and repository workflows, UI resources, transient state, adaptive compatibility, feedback, and platform behavior. |
+| [Interface](docs/interface.md) | Documents screen flow, Results controls, UI resources, adaptive layouts, accessibility, and interaction feedback. |
+| [Build](docs/build.md) | Records Android support, build tooling, release and repository workflows, transient state, and platform behavior. |
 | [Performance](docs/performance.md) | Documents scanning and rendering efficiency, memory and lifecycle cleanup, Android vitals monitoring, DEX optimization, and deferred performance work. |
 | [Google Play](docs/google-play.md) | Records the canonical store listing, policy requirements, upcoming deadlines, and compliance verification tasks. |
 | [Changelog](changelog.md) | Lists the complete version history and released changes. |
