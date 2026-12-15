@@ -24,9 +24,33 @@ Use Play Console Android vitals to monitor user-perceived crashes and ANRs, star
 
 Test large photo, video, and audio libraries, repeated scans and cancellations, rapid scrolling, sort and grid/list changes, backgrounding and returning to the app, recovered viewer reloads, and recovery of large files. Include constrained-memory devices and supported Android versions. Use profiling or representative device testing to investigate observed regressions without adding production analytics, network access, or extra monitoring SDKs.
 
+## Google Play memory thresholds
+
+Google's [published requirements](https://support.google.com/googleplay/android-developer/answer/18852573), reviewed December 16, 2026, take effect February 15, 2027. Memory enforcement covers phones and tablets; Google evaluates daily P90 values over a rolling seven-day window. Reporting is available on Android 16 and later.
+
+The following limits apply to apps, not games. Values are anonymous RSS plus swap, in GB.
+
+| Device RAM tier (reported total memory) | Foreground | Background or user-perceived service |
+| --- | ---: | ---: |
+| 4 GB (3200–4800 MB) | 2 | 1 |
+| 6 GB (4800–6800 MB) | 2.25 | 1.25 |
+| 8 GB (6800–9216 MB) | 2.25 | 1.5 |
+| 12 GB (9216–14336 MB) | 3.25 | 1.75 |
+| 16 GB (14336–18432 MB) | 4.25 | 2 |
+
+Google lists no anonymous RSS plus swap threshold for cached processes or RAM tiers outside these ranges. Each listed range includes its lower boundary; use the Play Console tier rather than the advertised device RAM.
+
+Bitmap memory has separate P90 limits: 200 MB in background and user-perceived service states, and 400 MB when cached. Foreground bitmap memory has no separate published threshold. These are enforcement limits, not target memory budgets.
+
+In Play Console, select Recover Deleted Photos and open Android vitals overview, then Memory. Inspect both memory metrics, comparing the available release, Android version, device RAM tier and process-state breakdowns. Missing or insufficient data is not evidence of compliance. If measurements show excessive retention, investigate thumbnail dimensions, existing Coil caches and lifecycle cleanup before changing cache behavior; release unused bitmap resources when appropriate.
+
 ## DEX optimization
 
-R8 minification and resource shrinking are currently disabled. Check the actual distributed release's DEX size and Play Console optimization metrics before deciding whether code optimization is required. Download size or source size alone is not a substitute for this measurement. If an applicable requirement or measured benefit warrants enabling R8, treat it as a separate reviewed release change, test the signed optimized build and retain the required mapping artifacts. See [Google Play](google-play.md) for the applicable deadline and threshold.
+R8 minification and resource shrinking are currently disabled. From February 15, 2027, apps with more than 10 MB of DEX code must meet a 25% minimum for each available metric: optimization, shrinking, and obfuscation. This requirement covers all form factors.
+
+In Play Console, open App bundle explorer for Recover Deleted Photos, select the uploaded production version, and inspect its DEX size and reported optimization percentages. Record the version code and available values before deciding whether optimization is required. A bundle or APK download size, source size, or local estimate does not substitute for Play's DEX measurement. Google evaluates only available optimization metrics; an unavailable value is not automatically zero.
+
+If an applicable requirement or measured benefit warrants enabling R8, treat it as a separate reviewed release change, test the signed optimized build and retain the required mapping artifacts. See [Google Play](google-play.md) for the applicable deadline and threshold.
 
 ## Deferred optimizations
 
