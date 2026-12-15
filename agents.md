@@ -33,14 +33,16 @@ Preserve Recover Deleted Photos as a focused local media scanning and recovery u
 - Preserve the privacy-first baseline: no accounts, ads, analytics, tracking, Internet permission, or cloud processing unless the user explicitly approves and the related documentation and disclosures are updated.
 - Treat scan results as temporary in-memory state and preserve safe cancellation, cleanup, provider-failure handling, and partial-copy cleanup.
 - Prefer small, reliable changes over speculative features, broad refactors, or additional dependencies.
+- Do not introduce new features, dependency upgrades, architectural changes, or version bumps outside the approved task.
 
 ## Mandatory Repository Policy
 
-- Work directly on the default `master` branch.
+- Work directly on the default `master` branch using normal direct file-level updates and commits.
 - Use exactly one commit per edited file.
 - Keep all approved related edits to one file together in that file's single commit.
 - Commit separate code, resource, documentation, version, configuration, and workflow files separately.
 - Do not split one file into several unnecessary commits unless explicitly requested.
+- If separate one-file commits would temporarily break the build because changes must land together, stop before committing and explain the dependency to the user. Do not combine files or bypass the policy.
 - Do not use temporary branches, pull requests, Git trees or blobs, helper workflows, generated patch workflows, squashing, amending, force-pushing, or history rewriting.
 - Never use GitHub Actions to create, apply, or commit normal repository changes.
 - Before every commit, inspect active workflow triggers and determine whether the commit would start GitHub Actions directly or indirectly.
@@ -71,16 +73,27 @@ The product overview immediately below the README's H1 should provide a useful, 
 
 ## Documentation Index
 
-Maintain the documentation table in `readme.md` as the central index of repository documentation.
+Maintain the documentation table in `readme.md` as the central index of repository documentation. Use the following introductory sentence above the table:
+
+> The documentation below covers this app's features, design, development, and maintenance, alongside the shared guidelines used across ThinApps.
 
 - Include every maintained document, including agent instructions, the changelog, and the shared ThinApps Android Guidelines.
 - Use human-readable document titles in Title Case rather than raw filenames.
 - Link repository documents using relative paths and external documentation using absolute URLs.
 - Write each description as a single informative sentence between 140 and 155 characters, including spaces and punctuation.
-- Describe each document's actual purpose and contents without unnecessary repetition or filler.
+- Begin with an active verb such as Defines, Documents, Explains, Describes, Records, or Provides, and end with a period.
+- Describe each document's actual purpose and contents using consistent terminology, capitalization, and American English, without unnecessary repetition or filler.
 - Arrange entries in a logical reading order, progressing from repository instructions and product scope through interface behavior, technical implementation, performance, build configuration, and release management.
 - Keep the changelog and shared guidelines at the end of the table.
 - Verify descriptions, links, completeness, and row order whenever the documentation index is revised.
+
+## Documentation Maintenance
+
+- Maintain clear document responsibilities and update the relevant source-of-truth document when behavior changes.
+- Use contextual cross-references instead of duplicating detailed guidance, and keep the README index aligned with the maintained documents.
+- Keep documentation consistent with implemented behavior and distinguish planned work from current functionality.
+- Preserve intentional product exclusions, deferred feature decisions, and their rationale so unsuitable proposals are not repeatedly reconsidered.
+- Create, split, merge, rename, or remove documents only when there is a distinct maintenance need and the user has approved the structural change.
 
 ## Change Review
 
@@ -90,6 +103,5 @@ Before completing a task:
 - confirm code, resources, manifest, Gradle configuration, workflows, and documentation remain consistent where relevant
 - avoid unrelated cleanup or cosmetic churn
 - update app-specific documentation or the changelog when user-facing or release behavior requires it, using separate one-file commits
-- maintain the existing documentation structure: update the relevant source-of-truth document, use contextual links rather than duplicating detailed guidance, and keep the README index aligned when documents change
-- propose new documents, splits, or merges only when they address a distinct maintenance need; obtain user approval before restructuring
+- distinguish source-code review, successful compilation and packaging, device testing, and production verification; report only the checks actually performed and do not treat one as proof of another
 - state any limitation, unverified assumption, or intentionally deferred follow-up clearly
