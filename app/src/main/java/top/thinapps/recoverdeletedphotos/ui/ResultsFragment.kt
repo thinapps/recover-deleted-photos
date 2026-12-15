@@ -22,7 +22,8 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
-import androidx.lifecycle.findViewTreeLifecycleOwner
+import androidx.fragment.app.viewModels
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.DiffUtil
@@ -31,6 +32,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
+import coil.dispose
 import coil.load
 import coil.request.Parameters
 import coil.request.videoFrameMillis
@@ -39,6 +41,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import top.thinapps.recoverdeletedphotos.R
 import top.thinapps.recoverdeletedphotos.databinding.FragmentResultsBinding
@@ -47,6 +50,8 @@ import top.thinapps.recoverdeletedphotos.databinding.ItemMediaGridBinding
 import top.thinapps.recoverdeletedphotos.model.MediaItem
 import top.thinapps.recoverdeletedphotos.recover.Recovery
 import java.text.Collator
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlin.math.log10
 import kotlin.math.pow
 
@@ -60,16 +65,30 @@ class ResultsFragment : Fragment() {
     private val vm: ScanViewModel by activityViewModels()
 
     // layout state and selections
-    private var useGrid = true
-    private val selectedIds = linkedSetOf<Long>()
+    private val uiState: ResultsUiState by viewModels()
+    private var useGrid: Boolean
+        get() = uiState.useGrid
+        set(value) { uiState.useGrid = value }
+    private val selectedIds get() = uiState.selectedIds
     private lateinit var adapter: MediaAdapter
+    private val thumbnailJobs = mutableMapOf<ImageView, Job>()
 
     // prevents user actions during recovery
     private var isRecovering = false
 
     // sorting options and active background sort
-    private enum class Sort { DATE_DESC, DATE_ASC, SIZE_DESC, SIZE_ASC, NAME_ASC, NAME_DESC }
-    private var currentSort: Sort = Sort.DATE_DESC
+    enum class Sort { DATE_DESC, DATE_ASC, SIZE_DESC, SIZE_ASC, NAME_ASC, NAME_DESC }
+
+    // retain screen state only while this Results destination exists
+    class ResultsUiState : ViewModel() {
+        var useGrid = true
+        val selectedIds = linkedSetOf<Long>()
+        var currentSort = Sort.DATE_DESC
+    }
+
+    private var currentSort: Sort
+        get() = uiState.currentSort
+        set(value) { uiState.currentSort = value }
     private var sortJob: Job? = null
     private var sortGeneration = 0L
 
@@ -102,7 +121,7 @@ class ResultsFragment : Fragment() {
         (vb.list.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
 
         vb.empty.isVisible = vm.results.isEmpty()
-        applySortAndShow()
+        applySortAndShow(resetScroll = false)
         updateRecoverButton()
 
         // handle recover button click
@@ -163,6 +182,7 @@ class ResultsFragment : Fragment() {
         )
         vb.sortDropdown.adapter = ArrayAdapter(requireContext(), android.R.layout.simple_spinner_dropdown_item, sortLabels)
 
+        vb.sortDropdown.setSelection(currentSort.ordinal)
         vb.sortDropdown.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, position: Int, id: Long) {
                 val newSort = when (position) {
@@ -243,7 +263,7 @@ class ResultsFragment : Fragment() {
     }
 
     // sort results off the main thread and submit only the latest requested order
-    private fun applySortAndShow() {
+    private fun applySortAndShow(resetScroll: Boolean = true) {
         sortJob?.cancel()
         val generation = ++sortGeneration
         val base = vm.results
@@ -266,9 +286,11 @@ class ResultsFragment : Fragment() {
             adapter.submitList(sorted) {
                 if (generation != sortGeneration) return@submitList
                 val binding = _vb ?: return@submitList
-                val layoutManager = binding.list.layoutManager
-                (layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
-                    ?: binding.list.scrollToPosition(0)
+                if (resetScroll) {
+                    val layoutManager = binding.list.layoutManager
+                    (layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(0, 0)
+                        ?: binding.list.scrollToPosition(0)
+                }
                 binding.empty.isVisible = false
             }
         }
@@ -329,6 +351,10 @@ class ResultsFragment : Fragment() {
         sortGeneration++
         sortJob?.cancel()
         sortJob = null
+        _vb?.list?.adapter = null
+        adapter.submitList(null)
+        thumbnailJobs.values.forEach { it.cancel() }
+        thumbnailJobs.clear()
         _vb = null
         super.onDestroyView()
     }
@@ -343,6 +369,14 @@ class ResultsFragment : Fragment() {
         }
     }
 
+    // cancel obsolete fallback work when a thumbnail is rebound or recycled
+    private fun clearThumbnail(imageView: ImageView) {
+        imageView.setTag(R.id.thumb, null)
+        thumbnailJobs.remove(imageView)?.cancel()
+        imageView.dispose()
+        imageView.setImageDrawable(null)
+    }
+
     // load video frames with a graceful fallback
     private fun loadVideoThumbWithFallback(imageView: ImageView, uri: Uri, mimeType: String?) {
         imageView.setTag(R.id.thumb, uri)
@@ -355,12 +389,25 @@ class ResultsFragment : Fragment() {
             size(ViewSizeResolver(imageView))
             listener(onError = { _, _ ->
                 if (imageView.getTag(R.id.thumb) != uri) return@listener
-                val owner = imageView.findViewTreeLifecycleOwner() ?: return@listener
-                owner.lifecycleScope.launch(Dispatchers.IO) {
+                val owner = viewLifecycleOwnerLiveData.value ?: return@listener
+                val width = imageView.width.coerceAtLeast(200)
+                val height = imageView.height.coerceAtLeast(200)
+                val resolver = imageView.context.contentResolver
+                thumbnailJobs.remove(imageView)?.cancel()
+                thumbnailJobs[imageView] = owner.lifecycleScope.launch {
                     try {
-                        val width = imageView.width.coerceAtLeast(200)
-                        val height = imageView.height.coerceAtLeast(200)
-                        val bitmap = imageView.context.contentResolver.loadThumbnail(uri, Size(width, height), CancellationSignal())
+                        val bitmap = withContext(Dispatchers.IO) {
+                            suspendCancellableCoroutine { continuation ->
+                                val signal = CancellationSignal()
+                                continuation.invokeOnCancellation { signal.cancel() }
+                                try {
+                                    val result = resolver.loadThumbnail(uri, Size(width, height), signal)
+                                    if (continuation.isActive) continuation.resume(result)
+                                } catch (error: Exception) {
+                                    if (continuation.isActive) continuation.resumeWithException(error)
+                                }
+                            }
+                        }
                         withContext(Dispatchers.Main) {
                             if (imageView.getTag(R.id.thumb) == uri) imageView.setImageBitmap(bitmap)
                         }
@@ -399,6 +446,7 @@ class ResultsFragment : Fragment() {
     ) {
         init {
             setHasStableIds(true)
+            stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         }
 
         override fun getItemId(position: Int): Long = getItem(position).id
@@ -419,9 +467,20 @@ class ResultsFragment : Fragment() {
             }
         }
 
+        override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+            when (holder) {
+                is ListVH -> holder.recycleThumbnail()
+                is GridVH -> holder.recycleThumbnail()
+            }
+            super.onViewRecycled(holder)
+        }
+
         // list mode
         private inner class ListVH(private val b: ItemMediaBinding) : RecyclerView.ViewHolder(b.root) {
+            fun recycleThumbnail() = clearThumbnail(b.thumb)
+
             fun bind(item: MediaItem) {
+                clearThumbnail(b.thumb)
                 val mimeType = item.mimeType.takeIf { it.isNotBlank() }
                 val isVideo = item.isProbablyVideo || (mimeType?.startsWith("video/") == true)
                 val isAudio = !isVideo && (mimeType?.startsWith("audio/") == true)
@@ -480,7 +539,10 @@ class ResultsFragment : Fragment() {
 
         // grid mode
         private inner class GridVH(private val b: ItemMediaGridBinding) : RecyclerView.ViewHolder(b.root) {
+            fun recycleThumbnail() = clearThumbnail(b.thumb)
+
             fun bind(item: MediaItem) {
+                clearThumbnail(b.thumb)
                 val mimeType = item.mimeType.takeIf { it.isNotBlank() }
                 val isVideo = item.isProbablyVideo || (mimeType?.startsWith("video/") == true)
                 val isAudio = !isVideo && (mimeType?.startsWith("audio/") == true)
