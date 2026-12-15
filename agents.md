@@ -58,6 +58,17 @@ The release workflow in `.github/workflows/android-release.yml` is manual-only t
 - For a release, complete all approved one-file commits first, confirm that version and documentation sources are aligned, and dispatch the intended workflow from the final commit.
 - Inspect failures before rerunning a workflow; do not repeatedly rerun unexplained failures.
 
+## README Overview
+
+The product overview immediately below the README's H1 should provide a useful, accurate introduction to the application.
+
+- Aim for two or three substantive, well-developed paragraphs.
+- Introduce the application, its primary purpose, core functionality, and practical use cases.
+- Explain relevant design decisions, privacy commitments, platform compatibility, and product limitations where appropriate.
+- Use natural, factual American English without excessive marketing language, keyword stuffing, or unnecessary technical detail.
+- Maintain consistency with the application's actual behavior, product scope, Google Play listing, and privacy disclosures.
+- Periodically review and revise the overview as the application evolves, ensuring it remains representative of the current product rather than its original release.
+
 ## Documentation Index
 
 Maintain the documentation table in `readme.md` as the central index of repository documentation.
