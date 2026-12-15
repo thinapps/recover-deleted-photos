@@ -6,7 +6,7 @@ The app is not a forensic disk-recovery tool and cannot restore overwritten, ina
 
 ## Documentation
 
-Recover Deleted Photos follows the shared ThinApps Guidelines by default; the app-specific documentation in this repository takes precedence where it records an intentional product or technical difference.
+The documentation below covers this app's features, design, development, and maintenance, alongside the shared guidelines used across ThinApps.
 
 | Document | Description |
 | --- | --- |
