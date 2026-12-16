@@ -22,32 +22,32 @@ Dedicated photo, video, and audio recovery modes allow you to scan each media co
 
 All scanning and recovery operations take place directly on your device, providing private, offline file recovery without requiring an Internet connection or account. Recovery is limited to media that Android still makes accessible, so permanently deleted, overwritten, or otherwise inaccessible files cannot be restored.
 
-<strong>Photo, Video & Audio Recovery</strong>
+**Photo, Video & Audio Recovery**
 
-• <strong>Photo Recovery:</strong> Scan for accessible deleted or trashed photos, camera pictures, screenshots, downloaded images, and other pictures stored on your device.
+- **Photo Recovery:** Scan for accessible deleted or trashed photos, camera pictures, screenshots, downloaded images, and other pictures stored on your device.
 
-• <strong>Video Recovery:</strong> Locate video clips, camera recordings, downloaded videos, and other video files available through Android MediaStore.
+- **Video Recovery:** Locate video clips, camera recordings, downloaded videos, and other video files available through Android MediaStore.
 
-• <strong>Audio Recovery:</strong> Find music, songs, voice recordings, and other accessible audio files.
+- **Audio Recovery:** Find music, songs, voice recordings, and other accessible audio files.
 
-• <strong>Detailed Scan Results:</strong> Browse thumbnails, file names, dates, sizes, and trash status in grid or list view, with sorting options for date, file size, and file name.
+- **Detailed Scan Results:** Browse thumbnails, file names, dates, sizes, and trash status in grid or list view, with sorting options for date, file size, and file name.
 
-• <strong>Multiple File Recovery:</strong> Select and restore multiple files at once. Recovered photos and videos are saved to Pictures/Recovered, while recovered audio files are saved to Music/Recovered.
+- **Multiple File Recovery:** Select and restore multiple files at once. Recovered photos and videos are saved to Pictures/Recovered, while recovered audio files are saved to Music/Recovered.
 
-• <strong>Recovered Media Browser:</strong> Browse previously recovered files directly within the app and open them with compatible applications. Recovered copies are excluded from subsequent scans.
+- **Recovered Media Browser:** Browse previously recovered files directly within the app and open them with compatible applications. Recovered copies are excluded from subsequent scans.
 
-<strong>Key Features</strong>
+**Key Features**
 
-• Photo, video, and audio file recovery
-• Detection of accessible deleted and trashed media
-• Dedicated photo, video, and audio scanning modes
-• Detailed scan results with grid and list views
-• File sorting and multiple file selection
-• Recovery as new copies without modifying original files
-• Dedicated recovered media folders and browser
-• Private, offline scanning and recovery
-• No account or Internet connection required
-• Open source on GitHub
+- Photo, video, and audio file recovery
+- Detection of accessible deleted and trashed media
+- Dedicated photo, video, and audio scanning modes
+- Detailed scan results with grid and list views
+- File sorting and multiple file selection
+- Recovery as new copies without modifying original files
+- Dedicated recovered media folders and browser
+- Private, offline scanning and recovery
+- No account or Internet connection required
+- Open source on GitHub
 
 ## Policy and compliance
 
