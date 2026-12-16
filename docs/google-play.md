@@ -12,31 +12,42 @@ Tools
 
 ## Short description
 
-Find and recover photos, videos, and audio files. 100% offline and private.
+Find and restore photos, videos & audio files with private, offline recovery
 
 ## Full description
 
-Recover Deleted Photos by ThinApps helps you find and recover photos, videos, and audio files that may be deleted, trashed, or difficult to locate but are still available through Android MediaStore.
+Scan your Android device for deleted or trashed photos, videos, and audio files that remain accessible through Android MediaStore. From camera pictures and screenshots to downloaded images, video clips, music, and voice recordings, you can locate a wide range of media that may be difficult to find through your regular gallery or file manager.
 
-Choose Photos, Videos, or Audio, scan the available records, review detailed results, and create new copies of the files you want to keep. Everything happens privately and entirely offline on your device, with no Internet permission, accounts, advertising, analytics, or data collection.
+Dedicated photo, video, and audio recovery modes allow you to scan each media collection separately, with thumbnails and detailed file information displayed in sortable grid or list views. Individual files or multiple selected items can be recovered as new copies without modifying the originals, while dedicated recovery folders and a built-in media browser make recovered files easy to access and open.
 
-Find and recover media
+All scanning and recovery operations take place directly on your device, providing private, offline file recovery without requiring an Internet connection or account. Recovery is limited to media that Android still makes accessible, so permanently deleted, overwritten, or otherwise inaccessible files cannot be restored.
 
-* Scan camera photos, pictures, screenshots, downloaded images, video clips, music, voice recordings, and audio files
-* Find deleted or trashed media when Android still exposes it
-* Review thumbnails, file names, dates, sizes, and trash status in grid or list view
-* Sort results by date, file size, or file name
-* Select and recover multiple files at once
-* Save recovered photos and videos to Pictures/Recovered and audio to Music/Recovered without including those copies in future scans
-* Browse recovered files inside the app and open them with a compatible app
+<strong>Photo, Video & Audio Recovery</strong>
 
-Recovery limitations
+• <strong>Photo Recovery:</strong> Scan for accessible deleted or trashed photos, camera pictures, screenshots, downloaded images, and other pictures stored on your device.
 
-Recover Deleted Photos is not a forensic disk-recovery tool. It can inspect only media records and files that Android still exposes through MediaStore. It cannot restore files that have been overwritten, are inaccessible to Android, or have been permanently deleted from storage.
+• <strong>Video Recovery:</strong> Locate video clips, camera recordings, downloaded videos, and other video files available through Android MediaStore.
 
-Open source on GitHub
+• <strong>Audio Recovery:</strong> Find music, songs, voice recordings, and other accessible audio files.
 
-Recover Deleted Photos is fully open source. The complete source code is published on GitHub, where anyone can inspect how the app works, review its permissions and privacy behavior, report issues, and suggest improvements or new features.
+• <strong>Detailed Scan Results:</strong> Browse thumbnails, file names, dates, sizes, and trash status in grid or list view, with sorting options for date, file size, and file name.
+
+• <strong>Multiple File Recovery:</strong> Select and restore multiple files at once. Recovered photos and videos are saved to Pictures/Recovered, while recovered audio files are saved to Music/Recovered.
+
+• <strong>Recovered Media Browser:</strong> Browse previously recovered files directly within the app and open them with compatible applications. Recovered copies are excluded from subsequent scans.
+
+<strong>Key Features</strong>
+
+• Photo, video, and audio file recovery
+• Detection of accessible deleted and trashed media
+• Dedicated photo, video, and audio scanning modes
+• Detailed scan results with grid and list views
+• File sorting and multiple file selection
+• Recovery as new copies without modifying original files
+• Dedicated recovered media folders and browser
+• Private, offline scanning and recovery
+• No account or Internet connection required
+• Open source on GitHub
 
 ## Policy and compliance
 
